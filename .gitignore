@@ -1,0 +1,13 @@
+node_modules/
+dist/
+android/.gradle/
+android/local.properties
+android/app/build/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.jks
+*.keystore
+*.apk
+*.aab
+ApruebaLaPAU.exe
+.env
