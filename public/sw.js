@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pau-mates-fisica-v0.9.0-2';
+const CACHE_NAME = 'pau-mates-fisica-__BUILD_VERSION__';
 const APP_SHELL = [
   new URL('./', self.registration.scope).href,
   new URL('./manifest.webmanifest', self.registration.scope).href,
@@ -6,6 +6,8 @@ const APP_SHELL = [
   new URL('./icon-512.png', self.registration.scope).href,
   new URL('./icon-maskable-512.png', self.registration.scope).href,
   new URL('./apple-touch-icon.png', self.registration.scope).href,
+  new URL('./exam-crops/manifest.json', self.registration.scope).href,
+  new URL('./pwa-assets.json', self.registration.scope).href,
 ];
 
 self.addEventListener('install', event => {
@@ -17,6 +19,10 @@ self.addEventListener('install', event => {
     const assets = [...markup.matchAll(/(?:src|href)=["']([^"']+\.(?:css|js))["']/g)]
       .map(([, asset]) => new URL(asset, root).href);
     await cache.addAll([...new Set(assets)]);
+    const builtAssets = await (await cache.match(new URL('./pwa-assets.json', self.registration.scope).href)).json();
+    await cache.addAll(builtAssets.map(asset => new URL(asset, root).href));
+    const images = await (await cache.match(new URL('./exam-crops/manifest.json', self.registration.scope).href)).json();
+    await cache.addAll(images.map(image => new URL(image, root).href));
   }));
   self.skipWaiting();
 });

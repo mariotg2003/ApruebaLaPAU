@@ -1,8 +1,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { LIBRARY_KEY, deleteExamData, emptyManualDrafts, isEmptyManualDraft, mergeDetectedExercises, reviewErrors, toPracticeExercise } = require('../src/exams/library.js');
+const { libraryView } = require('../src/exams/library-view.js');
 
-function loadApp(storedProgress = null, storedTheme = null, systemDark = false) {
+function loadApp(storedProgress = null, storedTheme = null, systemDark = false, realExams = [], realExamFormats = [], desktopLibrary = null) {
   const projectRoot = path.resolve(__dirname, '..');
   const appPath = path.join(projectRoot, 'src', 'main.js');
   const source = fs.readFileSync(appPath, 'utf8');
@@ -20,10 +22,24 @@ function loadApp(storedProgress = null, storedTheme = null, systemDark = false) 
   if (storedTheme !== null) {
     storage.set('pau-theme-v1', storedTheme);
   }
+  if (desktopLibrary !== null) {
+    storage.set(LIBRARY_KEY, typeof desktopLibrary === 'string' ? desktopLibrary : JSON.stringify(desktopLibrary));
+  }
   const context = {
     console,
+    REAL_EXAMS: realExams,
+    REAL_EXAM_FORMATS: realExamFormats,
+    LIBRARY_KEY,
+    deleteExamData,
+    emptyManualDrafts,
+    isEmptyManualDraft,
+    mergeDetectedExercises,
+    reviewErrors,
+    toPracticeExercise,
+    libraryView,
     scrollCalls,
-    isTauri: () => false,
+    confirm: () => true,
+    isTauri: () => desktopLibrary !== null,
     window: {
       scrollTo: (...args) => scrollCalls.push(args),
       matchMedia: () => ({ matches: systemDark }),
@@ -37,6 +53,7 @@ function loadApp(storedProgress = null, storedTheme = null, systemDark = false) 
     localStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
     },
   };
   vm.createContext(context);
@@ -56,7 +73,19 @@ function loadApp(storedProgress = null, storedTheme = null, systemDark = false) 
       getTheme() { return theme; },
       resolvedTheme,
       bind,
+      filtered,
+      validExamSelection,
+      startExam,
+      finishExpiredExam,
       normalizeImportedProgress,
+      loadLocalExams,
+      saveLocalExams,
+      finishLocalDetection,
+      deleteEmptyLocalDrafts,
+      deleteLocalExam,
+      getLocalExams() { return localExams; },
+      selectLocalExam(hash, id) { selectedLocalExam = hash; selectedLocalExercise = id; },
+      setConfirm(value) { globalThis.confirm = () => value; },
       setSubject(id) {
         state.subject = id;
         const block = BLOCKS.find(item => item.subject === id);
@@ -75,6 +104,7 @@ function loadApp(storedProgress = null, storedTheme = null, systemDark = false) 
         ejercicios: viewEjercicios,
         repaso: viewRepaso,
         progreso: viewProgreso,
+        cargarExamenes: viewLocalExams,
       },
     };
   `;
